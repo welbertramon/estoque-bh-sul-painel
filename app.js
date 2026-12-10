@@ -27,7 +27,7 @@ function renderProduct(product) {
     '<div class="metric price"><small>Preço de venda ' + (product.m2 ? 'por m²' : 'unitário') +
       '</small><div><strong>' + money.format(product.price) + '</strong></div>' + discountedPrice + '</div></article>';
 }
-function render(){const section=$('section').value;if(!section){$('results').innerHTML='<div class="empty">Selecione uma subseção para ver os produtos.</div>';return}const products=base.products.filter(p=>p.section===section&&matchesMode(p,mode)&&(!$('type').value||p.type===$('type').value)&&(!$('subtype').value||p.subtype===$('subtype').value)).sort((a,b)=>b.available-a.available||a.name.localeCompare(b.name,'pt-BR'));$('results').innerHTML='<div class="result-count">'+products.length+' produto'+(products.length!==1?'s':'')+' nesta subseção</div>'+(products.length?products.map(renderProduct).join(''):'<div class="empty">'+(mode==='ends'?'Nenhuma ponta de estoque':'Nenhum produto com saldo disponível')+' nesta subseção.</div>')}
+function render(){const section=$('section').value;if(!section){$('results').innerHTML='<div class="empty">Selecione uma subseção para ver os produtos.</div>';return}const products=base.products.filter(p=>p.section===section&&matchesMode(p,mode)&&(!$('type').value||p.type===$('type').value)&&(!$('subtype').value||subtypeName(p.subtype)===$('subtype').value)).sort((a,b)=>b.available-a.available||a.name.localeCompare(b.name,'pt-BR'));$('results').innerHTML='<div class="result-count">'+products.length+' produto'+(products.length!==1?'s':'')+' nesta subseção</div>'+(products.length?products.map(renderProduct).join(''):'<div class="empty">'+(mode==='ends'?'Nenhuma ponta de estoque':'Nenhum produto com saldo disponível')+' nesta subseção.</div>')}
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>openList(b.dataset.mode)));$('back').addEventListener('click',()=>{$('list').hidden=true;$('home').hidden=false;window.scrollTo(0,0);document.querySelector('[data-mode="'+mode+'"]').focus()});$('section').addEventListener('change',()=>{updateProductFilters(true);render()});
 $('type').addEventListener('change',()=>{updateProductFilters(false,true);render()});
 $('subtype').addEventListener('change',render);
@@ -57,6 +57,9 @@ $('file').addEventListener('change',async()=>{pending=null;$('save').disabled=tr
 $('save').addEventListener('click',async()=>{if(!pending)return;$('save').disabled=true;$('file').disabled=true;$('upload-status').textContent='Salvando a nova base…';try{const r=await StockAuth.fetch('/api/stock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending)});const data=await r.json();if(!r.ok)throw Error(data.error||'Não foi possível salvar.');applyBase(data);pending=null;$('file').value='';$('upload-preview').innerHTML='';$('upload-status').textContent='Base atualizada com sucesso! Os dados já estão disponíveis nas consultas.';}catch(e){$('upload-status').textContent=e.message+' A base anterior foi mantida.';$('save').disabled=false;}finally{$('file').disabled=false;}});
 window.addEventListener('focus',()=>{if(!base)return;StockAuth.fetch('/api/stock',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.updatedAt!==base.updatedAt)applyBase(d)}).catch(()=>{});});
 
+function subtypeName(value) {
+  return String(value || '').trim().split(/\s+/)[0] || '';
+}
 function fillProductFilter(id, values, reset) {
   const select = $(id);
   const previous = reset ? '' : select.value;
@@ -78,5 +81,5 @@ function updateProductFilters(resetType = false, resetSubtype = false) {
   const products = (base?.products || []).filter(p=>p.section === $('section').value && matchesMode(p,mode));
   fillProductFilter('type', products.map(p=>p.type || ''), resetType);
   const type = $('type').value;
-  fillProductFilter('subtype', products.filter(p=>!type || p.type===type).map(p=>p.subtype || ''), resetType || resetSubtype);
+  fillProductFilter('subtype', products.filter(p=>!type || p.type===type).map(p=>subtypeName(p.subtype)), resetType || resetSubtype);
 }
