@@ -27,9 +27,12 @@ function renderProduct(product) {
     '<div class="metric price"><small>Preço de venda ' + (product.m2 ? 'por m²' : 'unitário') +
       '</small><div><strong>' + money.format(product.price) + '</strong></div>' + discountedPrice + '</div></article>';
 }
-function render(){const section=$('section').value;if(!section){$('results').innerHTML='<div class="empty">Selecione uma subseção para ver os produtos.</div>';return}const products=base.products.filter(p=>p.section===section&&matchesMode(p,mode)&&(!$('type').value||p.type===$('type').value)&&(!$('subtype').value||subtypeName(p.subtype)===$('subtype').value)).sort((a,b)=>b.available-a.available||a.name.localeCompare(b.name,'pt-BR'));$('results').innerHTML='<div class="result-count">'+products.length+' produto'+(products.length!==1?'s':'')+' nesta subseção</div>'+(products.length?products.map(renderProduct).join(''):'<div class="empty">'+(mode==='ends'?'Nenhuma ponta de estoque':'Nenhum produto com saldo disponível')+' nesta subseção.</div>')}
+function render(){const section=$('section').value;if(!section){$('results').innerHTML='<div class="empty">Selecione uma subseção para ver os produtos.</div>';return}if (!$('subtype').value) {
+  $('results').innerHTML = '<div class="empty">' + ($('subtype').disabled ? 'Atualize a base para carregar os subtipos desta subseção.' : 'Selecione um subtipo para ver os produtos.') + '</div>';
+  return;
+}const products=base.products.filter(p=>p.section===section&&matchesMode(p,mode)&&(!$('subtype').value||subtypeName(p.subtype)===$('subtype').value)).sort((a,b)=>b.available-a.available||a.name.localeCompare(b.name,'pt-BR'));$('results').innerHTML='<div class="result-count">'+products.length+' produto'+(products.length!==1?'s':'')+' nesta subseção</div>'+(products.length?products.map(renderProduct).join(''):'<div class="empty">'+(mode==='ends'?'Nenhuma ponta de estoque':'Nenhum produto com saldo disponível')+' nesta subseção.</div>')}
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>openList(b.dataset.mode)));$('back').addEventListener('click',()=>{$('list').hidden=true;$('home').hidden=false;window.scrollTo(0,0);document.querySelector('[data-mode="'+mode+'"]').focus()});$('section').addEventListener('change',()=>{updateProductFilters(true);render()});
-$('type').addEventListener('change',()=>{updateProductFilters(false,true);render()});
+
 $('subtype').addEventListener('change',render);
 $('results').addEventListener('click', async event => {
   const button = event.target.closest('.copy-lm');
@@ -66,7 +69,7 @@ function fillProductFilter(id, values, reset) {
   select.innerHTML = '';
   const all = document.createElement('option');
   all.value = '';
-  all.textContent = id === 'type' ? 'Todos os tipos' : 'Todos os subtipos';
+  all.textContent = id === 'type' ? 'Todos os tipos' : 'Selecione um subtipo';
   select.append(all);
   [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')).forEach(value=>{
     const option = document.createElement('option');
@@ -86,9 +89,7 @@ function fillProductFilter(id, values, reset) {
     $('subtype-help').hidden = !hasSection || hasValues;
   }
 }
-function updateProductFilters(resetType = false, resetSubtype = false) {
+function updateProductFilters(resetSubtype = false) {
   const products = (base?.products || []).filter(p=>p.section === $('section').value && matchesMode(p,mode));
-  fillProductFilter('type', products.map(p=>p.type || ''), resetType);
-  const type = $('type').value;
-  fillProductFilter('subtype', products.filter(p=>!type || p.type===type).map(p=>subtypeName(p.subtype)), resetType || resetSubtype);
+  fillProductFilter('subtype', products.map(p=>subtypeName(p.subtype)), resetSubtype);
 }
