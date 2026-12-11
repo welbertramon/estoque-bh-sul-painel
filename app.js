@@ -75,7 +75,16 @@ function fillProductFilter(id, values, reset) {
     select.append(option);
   });
   select.value = values.includes(previous) ? previous : '';
-  $(id + '-filter').hidden = !values.some(Boolean);
+  const hasValues = values.some(Boolean);
+  const hasSection = Boolean($('section').value);
+  $(id + '-filter').hidden = id === 'subtype' ? !hasSection : !hasValues;
+  select.disabled = !hasValues;
+  if (id === 'subtype' && hasSection && !hasValues) {
+    all.textContent = 'Subtipos ausentes na base';
+  }
+  if (id === 'subtype') {
+    $('subtype-help').hidden = !hasSection || hasValues;
+  }
 }
 function updateProductFilters(resetType = false, resetSubtype = false) {
   const products = (base?.products || []).filter(p=>p.section === $('section').value && matchesMode(p,mode));
